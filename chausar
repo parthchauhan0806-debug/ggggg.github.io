@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chausar - Pandavas vs Kauravas</title>
+
+<style>
+body{
+    background:#111;
+    color:white;
+    font-family:Arial,sans-serif;
+    text-align:center;
+    margin:0;
+}
+
+header{
+    background:#1b1b1b;
+    padding:20px;
+    border-bottom:3px solid gold;
+}
+
+h1{
+    color:gold;
+}
+
+.container{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:20px;
+    margin-top:20px;
+}
+
+.panel{
+    width:380px;
+    background:#222;
+    padding:20px;
+    border-radius:15px;
+}
+
+.item{
+    background:#333;
+    margin:5px;
+    padding:8px;
+    border-radius:8px;
+}
+
+select,button{
+    padding:10px;
+    border:none;
+    border-radius:8px;
+    margin:5px;
+}
+
+button{
+    background:gold;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+#dice{
+    font-size:120px;
+    margin:20px;
+}
+
+#result{
+    max-width:900px;
+    margin:20px auto;
+    background:#1c1c1c;
+    padding:20px;
+    border-radius:15px;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🎲 CHAUSAR 🎲</h1>
+<h2>Pandavas vs Kauravas</h2>
+</header>
+
+<div class="container">
+
+<div class="panel">
+<h2>Pandavas</h2>
+
+<div id="playerItems"></div>
+
+<h3>Choose Stake</h3>
+<select id="playerBet"></select>
+
+<h3>Predict Dice (1-6)</h3>
+<select id="playerGuess">
+<option>1</option>
+<option>2</option>
+<option>3</option>
+<option>4</option>
+<option>5</option>
+<option>6</option>
+</select>
+
+</div>
+
+<div class="panel">
+<h2>Kauravas</h2>
+
+<div id="computerItems"></div>
+
+<h3 id="opponentBet">
+Opponent stake hidden
+</h3>
+
+</div>
+
+</div>
+
+<div id="dice">🎲</div>
+
+<button onclick="playRound()">
+ROLL DICE
+</button>
+
+<div id="result"></div>
+
+<script>
+
+// AUDIO
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function clickSound(freq){
+
+let osc = audioCtx.createOscillator();
+let gain = audioCtx.createGain();
+
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+
+osc.frequency.value = freq;
+osc.type = "square";
+
+gain.gain.value = 0.05;
+
+osc.start();
+
+osc.stop(audioCtx.currentTime + 0.03);
+
+}
+
+function rollingSound(){
+
+for(let i=0;i<18;i++){
+
+setTimeout(()=>{
+
+clickSound(
+300 + Math.random()*500
+);
+
+},i*55);
+
+}
+
+}
+
+// DATA
+
+let pandavas = [
+"Draupadi",
+"Gold and Silver",
+"Horse",
+"Yudhishthira",
+"Hastinapur"
+];
+
+let kauravas = [
+"Treasury and Luxuries",
+"Royal Possessions",
+"The Kingdom",
+"Themselves",
+"Horses"
+];
+
+function render(){
+
+document.getElementById("playerItems").innerHTML =
+pandavas.map(x =>
+`<div class="item">${x}</div>`
+).join("");
+
+document.getElementById("computerItems").innerHTML =
+kauravas.map(x =>
+`<div class="item">${x}</div>`
+).join("");
+
+let bet =
+document.getElementById("playerBet");
+
+bet.innerHTML="";
+
+pandavas.forEach(item=>{
+
+let option =
+document.createElement("option");
+
+option.value=item;
+option.text=item;
+
+bet.add(option);
+
+});
+
+if(
+pandavas.length===0 ||
+kauravas.length===0
+){
+
+document.body.innerHTML = `
+<div style="padding:80px">
+<h1 style="color:gold">
+⚔️ Meet in Kurukshetra ⚔️
+</h1>
+
+<h2>
+The game of Chausar has ended.
+</h2>
+
+<p>
+The fate of the kingdoms shall now be decided on the battlefield.
+</p>
+</div>
+`;
+
+}
+
+}
+
+function playRound(){
+
+if(audioCtx.state==="suspended"){
+audioCtx.resume();
+}
+
+if(
+pandavas.length===0 ||
+kauravas.length===0
+){
+return;
+}
+
+let playerBet =
+document.getElementById(
+"playerBet"
+).value;
+
+let playerGuess =
+parseInt(
+document.getElementById(
+"playerGuess"
+).value
+);
+
+let kauravaBet =
+kauravas[
+Math.floor(
+Math.random()*kauravas.length
+)
+];
+
+document.getElementById(
+"opponentBet"
+).innerHTML =
+`Kauravas Stake:<br><b>${kauravaBet}</b>`;
+
+let kauravaGuess =
+Math.floor(Math.random()*6)+1;
+
+let dice =
+document.getElementById("dice");
+
+rollingSound();
+
+let count=0;
+
+let animation =
+setInterval(()=>{
+
+dice.textContent =
+Math.floor(Math.random()*6)+1;
+
+count++;
+
+if(count>=20){
+
+clearInterval(animation);
+
+let finalDice =
+Math.floor(Math.random()*6)+1;
+
+dice.textContent =
+finalDice;
+
+showResult(
+finalDice,
+playerBet,
+kauravaBet,
+playerGuess,
+kauravaGuess
+);
+
+}
+
+},100);
+
+}
+
+function showResult(
+dice,
+playerBet,
+kauravaBet,
+playerGuess,
+kauravaGuess
+){
+
+let html = `
+<h2>Round Result</h2>
+
+<p>
+<b>Pandavas Prediction:</b>
+${playerGuess}
+</p>
+
+<p>
+<b>Kauravas Prediction:</b>
+${kauravaGuess}
+</p>
+
+<h1>🎲 ${dice}</h1>
+<hr>
+`;
+
+let playerCorrect =
+playerGuess===dice;
+
+let computerCorrect =
+kauravaGuess===dice;
+
+if(
+playerCorrect &&
+!computerCorrect
+){
+
+pandavas.push(
+kauravaBet
+);
+
+kauravas =
+kauravas.filter(
+x=>x!==kauravaBet
+);
+
+html += `
+<h2>
+Pandavas claim:
+${kauravaBet}
+</h2>
+`;
+
+}
+else if(
+computerCorrect &&
+!playerCorrect
+){
+
+kauravas.push(
+playerBet
+);
+
+pandavas =
+pandavas.filter(
+x=>x!==playerBet
+);
+
+html += `
+<h2>
+Kauravas claim:
+${playerBet}
+</h2>
+`;
+
+}
+else if(
+playerCorrect &&
+computerCorrect
+){
+
+html += `
+<h2>
+Both predictions were correct.
+No stake changes hands.
+</h2>
+`;
+
+}
+else{
+
+html += `
+<h2>
+Neither side predicted correctly.
+No stake changes hands.
+</h2>
+`;
+
+}
+
+document.getElementById(
+"result"
+).innerHTML = html;
+
+render();
+
+}
+
+render();
+
+</script>
+
+</body>
+</html>
